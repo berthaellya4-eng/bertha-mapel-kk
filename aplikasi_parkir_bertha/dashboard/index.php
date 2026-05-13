@@ -2,142 +2,141 @@
 session_start();
 include "../config/koneksi.php";
 
-/* ===============================
-   CEK LOGIN
-================================ */
-if(!isset($_SESSION['login'])){
-    header("Location: ../login.php");
+/* CEK LOGIN */
+if(!isset($_SESSION['id_user'])){
+    header("Location: ../index.php");
     exit;
 }
 
-/* ===============================
-   CEK ROLE ADMIN
-================================ */
-if($_SESSION['role'] != 'admin'){
+/* CEK ROLE ADMIN */
+if($_SESSION['role'] != "admin"){
     echo "<script>
-        alert('Halaman hanya untuk ADMIN');
-        window.location='../login.php';
+        alert('Akses hanya untuk ADMIN');
+        window.location='../index.php';
     </script>";
     exit;
 }
 
-/* ===============================
-   DATA DASHBOARD
-================================ */
+/* DATA DASHBOARD */
+$total_kendaraan = mysqli_num_rows(mysqli_query($conn,"SELECT * FROM tb_kendaraan"));
 
-/* TOTAL KENDARAAN */
-$q1 = mysqli_query($conn,"SELECT * FROM tb_kendaraan");
-$total_kendaraan = $q1 ? mysqli_num_rows($q1) : 0;
+$parkir_masuk = mysqli_num_rows(mysqli_query($conn,"SELECT * FROM tb_transaksi WHERE status='masuk'"));
 
-/* PARKIR MASUK */
-$q2 = mysqli_query($conn,"SELECT * FROM tb_transaksi WHERE status='masuk'");
-$parkir_masuk = $q2 ? mysqli_num_rows($q2) : 0;
+$parkir_keluar = mysqli_num_rows(mysqli_query($conn,"SELECT * FROM tb_transaksi WHERE status='keluar'"));
 
-/* PARKIR KELUAR */
-$q3 = mysqli_query($conn,"SELECT * FROM tb_transaksi WHERE status='keluar'");
-$parkir_keluar = $q3 ? mysqli_num_rows($q3) : 0;
-
-/* TOTAL PENDAPATAN */
-$q4 = mysqli_query($conn,"
-    SELECT SUM(biaya_total) AS total 
-    FROM tb_transaksi 
-    WHERE status='keluar'
-");
-
-$data = $q4 ? mysqli_fetch_assoc($q4) : null;
+$q = mysqli_query($conn,"SELECT SUM(biaya_total) as total FROM tb_transaksi WHERE status='keluar'");
+$data = mysqli_fetch_assoc($q);
 $total_uang = $data['total'] ?? 0;
 ?>
+
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-<title>Dashboard Admin</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Parkir App</title>
 
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
-<style>
+    <!-- Bootstrap Icon -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
 
-body{
-margin:0;
-font-family:Segoe UI;
-background:#ecf3fb;
-}
+    <style>
 
-/* SIDEBAR */
-.sidebar{
-position:fixed;
-width:230px;
-height:100%;
-background:linear-gradient(#4a7bd6,#3558a5);
-color:white;
-padding-top:20px;
-}
+        body{
+            margin:0;
+            font-family:Arial, sans-serif;
+            background:#f1f1f1;
+        }
 
-.logo{
-text-align:center;
-margin-bottom:20px;
-}
+        .sidebar{
+            width:220px;
+            height:100vh;
+            position:fixed;
+            background: linear-gradient(180deg,#2b5dab,#1d3f73);
+            color:white;
+            padding-top:20px;
+        }
 
-.menu a{
-display:block;
-color:white;
-padding:12px 20px;
-text-decoration:none;
-}
+        .sidebar .logo{
+            text-align:center;
+            margin-bottom:30px;
+        }
 
-.menu a:hover{
-background:rgba(255,255,255,.2);
-}
+        .sidebar .logo img{
+            width:60px;
+            height:60px;
+            border-radius:50%;
+            background:white;
+            padding:5px;
+        }
 
-/* MAIN */
-.main{
-margin-left:230px;
-}
+        .sidebar a{
+            display:block;
+            color:white;
+            text-decoration:none;
+            padding:12px 20px;
+            font-size:14px;
+        }
 
-/* TOPBAR */
-.topbar{
-background:white;
-padding:15px;
-display:flex;
-justify-content:space-between;
-align-items:center;
-box-shadow:0 2px 6px rgba(0,0,0,.1);
-}
+        .sidebar a:hover{
+            background:rgba(255,255,255,0.1);
+        }
 
-/* CONTENT */
-.content{
-padding:25px;
-}
+        .content{
+            margin-left:220px;
+        }
 
-/* CARDS */
-.cards{
-display:flex;
-gap:20px;
-flex-wrap:wrap;
-}
+        .topbar{
+            background:white;
+            padding:15px 25px;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            box-shadow:0 2px 5px rgba(0,0,0,0.1);
+        }
 
-.card{
-flex:1;
-min-width:220px;
-padding:20px;
-color:white;
-border-radius:10px;
-box-shadow:0 4px 10px rgba(0,0,0,.15);
-}
+        .dashboard-content{
+            padding:20px;
+        }
 
-.blue{background:#4a7bd6;}
-.yellow{background:#f1c40f;}
-.red{background:#e74c3c;}
-.green{background:#2ecc71;}
+        .card-box{
+            border-radius:8px;
+            padding:15px;
+            color:white;
+            box-shadow:0 3px 8px rgba(0,0,0,0.1);
+        }
 
-.logout{
-background:#e74c3c;
-color:white;
-padding:6px 12px;
-border-radius:5px;
-text-decoration:none;
-}
+        .bg-blue{
+            background:#0d6efd;
+        }
 
-</style>
+        .bg-yellow{
+            background:#ffc107;
+            color:black;
+        }
+
+        .bg-red{
+            background:#dc3545;
+        }
+
+        .bg-green{
+            background:#198754;
+        }
+
+        .card-box h3{
+            margin:0;
+            font-size:24px;
+            font-weight:bold;
+        }
+
+        .card-box p{
+            margin:0 0 10px;
+            font-size:13px;
+        }
+
+    </style>
 </head>
 
 <body>
@@ -145,60 +144,107 @@ text-decoration:none;
 <!-- SIDEBAR -->
 <div class="sidebar">
 
-<div class="logo">
-<img src="../logo.png" width="70">
-<h3>Aplikasi Parkir</h3>
+    <div class="logo">
+        <img src="../logo.png">
+        <h6 class="mt-2">Aplikasi Parkir</h6>
+    </div>
+
+    <a href="#">
+        <i class="bi bi-speedometer2"></i>
+        Dashboard
+    </a>
+
+    <a href="#">
+        <i class="bi bi-people"></i>
+        User
+    </a>
+
+    <a href="#">
+        <i class="bi bi-car-front"></i>
+        Kendaraan
+    </a>
+
+    <a href="#">
+        <i class="bi bi-ticket"></i>
+        Tarif Parkir
+    </a>
+
+    <a href="#">
+        <i class="bi bi-building"></i>
+        Area Parkir
+    </a>
+
+    <a href="#">
+        <i class="bi bi-clock-history"></i>
+        Log Aktivitas
+    </a>
+
 </div>
 
-<div class="menu">
-<a href="index.php"><i class="fa fa-home"></i> Dashboard</a>
-<a href="../user/index.php"><i class="fa fa-users"></i> User</a>
-<a href="../kendaraan/index.php"><i class="fa fa-car"></i> Kendaraan</a>
-<a href="../area/index.php"><i class="fa fa-road"></i> Area Parkir</a>
-<a href="../log/index.php"><i class="fa fa-history"></i> Log Aktivitas</a>
-</div>
-
-</div>
-
-<!-- MAIN -->
-<div class="main">
-
-<div class="topbar">
-<h3>Dashboard Admin</h3>
-
-<div>
-<?= $_SESSION['nama_lengkap']; ?> (<?= $_SESSION['role']; ?>)
-<a class="logout" href="../logout.php">Logout</a>
-</div>
-</div>
-
+<!-- CONTENT -->
 <div class="content">
 
-<div class="cards">
+    <!-- TOPBAR -->
+    <div class="topbar">
 
-<div class="card blue">
-<h3>Total Kendaraan</h3>
-<h2><?= $total_kendaraan ?></h2>
-</div>
+        <h5>Dashboard</h5>
 
-<div class="card yellow">
-<h3>Parkir Masuk</h3>
-<h2><?= $parkir_masuk ?></h2>
-</div>
+        <div>
+            Hi, <?= $_SESSION['nama']; ?>
 
-<div class="card red">
-<h3>Parkir Keluar</h3>
-<h2><?= $parkir_keluar ?></h2>
-</div>
+            <a href="../logout.php" class="btn btn-danger btn-sm">
+                Logout
+            </a>
+        </div>
 
-<div class="card green">
-<h3>Total Pendapatan</h3>
-<h2>Rp <?= number_format($total_uang,0,',','.') ?></h2>
-</div>
+    </div>
 
-</div>
+    <!-- DASHBOARD -->
+    <div class="dashboard-content">
 
-</div>
+        <div class="row">
+
+            <div class="col-md-3 mb-3">
+
+                <div class="card-box bg-blue">
+                    <p>Total Kendaraan</p>
+                    <h3><?= $total_kendaraan ?></h3>
+                </div>
+
+            </div>
+
+            <div class="col-md-3 mb-3">
+
+                <div class="card-box bg-yellow">
+                    <p>Parkir Masuk</p>
+                    <h3><?= $parkir_masuk ?></h3>
+                </div>
+
+            </div>
+
+            <div class="col-md-3 mb-3">
+
+                <div class="card-box bg-red">
+                    <p>Parkir Keluar</p>
+                    <h3><?= $parkir_keluar ?></h3>
+                </div>
+
+            </div>
+
+            <div class="col-md-3 mb-3">
+
+                <div class="card-box bg-green">
+                    <p>Pendapatan</p>
+                    <h3>
+                        Rp <?= number_format($total_uang,0,',','.') ?>
+                    </h3>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
 
 </div>
 
